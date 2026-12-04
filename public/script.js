@@ -16,7 +16,9 @@ const TRACKS = [
   { title: 'Canción 2', url: '/music/track-2.mp3' },
   { title: 'Canción 3', url: '/music/track-3.mp3' },
   { title: 'Canción 4', url: '/music/track-4.mp3' },
-  { title: 'Canción 5', url: '/music/track-5.mp3' }
+  { title: 'Canción 5', url: '/music/track-5.mp3' },
+  { title: 'Canción 6', url: '/music/track-6.mp3' },
+  { title: 'Canción 7', url: '/music/track-7.mp3' }
 ];
 let currentTrackIndex = 0;
 
