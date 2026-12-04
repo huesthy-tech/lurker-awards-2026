@@ -25,30 +25,29 @@ if (DATABASE_URL) {
 }
 
 // ═══════════════════════════════════════════════════════
-// 🔒 RATE LIMITING — Protección contra spam/bots
+// 🔒 RATE LIMITING — Protección contra spam/bots (sin bloquear estáticos ni votos reales)
 // ═══════════════════════════════════════════════════════
 const generalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutos
-  max: 200,
+  max: 1500,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { error: 'Demasiadas peticiones. Intentá de nuevo en 15 minutos.' }
+  message: { error: 'Demasiadas peticiones. Intentá de nuevo en unos minutos.' }
 });
 
 const voteLimiter = rateLimit({
   windowMs: 60 * 1000, // 1 minuto
-  max: 10,
+  max: 90,
   message: { error: 'Demasiados votos en poco tiempo. Esperá un momento.' }
 });
 
 const adminLimiter = rateLimit({
   windowMs: 10 * 60 * 1000, // 10 minutos
-  max: 20,
+  max: 30,
   message: { error: 'Acceso bloqueado temporalmente. Intentá en 10 minutos.' }
 });
 
 app.set('trust proxy', 1);
-app.use(generalLimiter);
 
 // ═══════════════════════════════════════════════════════
 // 🔧 CONFIGURACIÓN DE KICK OAUTH
@@ -67,8 +66,10 @@ const KICK_CONFIG = {
 // 🛠️ MIDDLEWARE
 // ═══════════════════════════════════════════════════════
 
-app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
+app.use(express.json());
+app.use('/api', generalLimiter);
+app.use('/auth', generalLimiter);
 
 const SESSION_SECRET = process.env.SESSION_SECRET || crypto
   .createHash('sha256')
