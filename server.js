@@ -6,11 +6,23 @@ const fs = require('fs');
 const path = require('path');
 const rateLimit = require('express-rate-limit');
 const nodemailer = require('nodemailer');
+const { Pool } = require('pg');
+const PgSession = require('connect-pg-simple')(session);
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 const DATA_FILE = path.join(__dirname, 'data.json');
 const VOTES_LOG_FILE = path.join(__dirname, 'votes-backup.log');
+const DATABASE_URL = (process.env.DATABASE_URL || '').trim();
+
+let pool = null;
+if (DATABASE_URL) {
+  const isLocalDb = /localhost|127\.0\.0\.1/i.test(DATABASE_URL);
+  pool = new Pool({
+    connectionString: DATABASE_URL,
+    ssl: isLocalDb ? false : { rejectUnauthorized: false }
+  });
+}
 
 // ═══════════════════════════════════════════════════════
 // 🔒 RATE LIMITING — Protección contra spam/bots
@@ -58,8 +70,12 @@ const KICK_CONFIG = {
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
-const SESSION_SECRET = crypto.randomBytes(32).toString('hex');
-app.use(session({
+const SESSION_SECRET = process.env.SESSION_SECRET || crypto
+  .createHash('sha256')
+  .update(`${process.env.ADMIN_PASSWORD || 'lurker2026'}:${process.env.KICK_CLIENT_SECRET || 'local'}`)
+  .digest('hex');
+
+const sessionConfig = {
   secret: SESSION_SECRET,
   resave: false,
   saveUninitialized: false,
@@ -68,7 +84,17 @@ app.use(session({
     httpOnly: true,
     sameSite: 'lax'
   }
-}));
+};
+
+if (pool) {
+  sessionConfig.store = new PgSession({
+    pool,
+    tableName: 'session',
+    createTableIfMissing: true
+  });
+}
+
+app.use(session(sessionConfig));
 
 // ═══════════════════════════════════════════════════════
 // 📦 BASE DE DATOS (archivo JSON)
@@ -293,7 +319,7 @@ function getDefaultData() {
   };
 }
 
-function readData() {
+function readLocalDataFile() {
   if (!fs.existsSync(DATA_FILE)) {
     const defaultData = getDefaultData();
     fs.writeFileSync(DATA_FILE, JSON.stringify(defaultData, null, 2), 'utf-8');
@@ -307,8 +333,136 @@ function readData() {
   return data;
 }
 
-function writeData(data) {
-  fs.writeFileSync(DATA_FILE, JSON.stringify(data, null, 2), 'utf-8');
+async function initDatabase() {
+  if (!pool) {
+    readLocalDataFile();
+    return;
+  }
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS app_state (
+      id INTEGER PRIMARY KEY,
+      config JSONB NOT NULL,
+      categories JSONB NOT NULL,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS votes (
+      id SERIAL PRIMARY KEY,
+      category_id INTEGER NOT NULL,
+      nominee_id INTEGER NOT NULL,
+      voter_id TEXT NOT NULL,
+      voter_name TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      UNIQUE (category_id, voter_id),
+      UNIQUE (category_id, voter_name)
+    );
+  `);
+
+  const stateCheck = await pool.query('SELECT id FROM app_state WHERE id = 1');
+  if (stateCheck.rowCount === 0) {
+    const seed = readLocalDataFile();
+    await pool.query(
+      'INSERT INTO app_state (id, config, categories) VALUES (1, $1::jsonb, $2::jsonb)',
+      [JSON.stringify(seed.config), JSON.stringify(seed.categories)]
+    );
+
+    if (Array.isArray(seed.votes) && seed.votes.length > 0) {
+      for (const v of seed.votes) {
+        await pool.query(
+          `INSERT INTO votes (category_id, nominee_id, voter_id, voter_name, created_at)
+           VALUES ($1, $2, $3, $4, $5)
+           ON CONFLICT DO NOTHING`,
+          [v.categoryId, v.nomineeId, String(v.voterId), String(v.voterName).toLowerCase().trim(), v.timestamp || new Date().toISOString()]
+        );
+      }
+    }
+    console.log('Base de datos PostgreSQL inicializada con categorías y nominados.');
+  }
+}
+
+async function readData() {
+  if (!pool) {
+    return readLocalDataFile();
+  }
+
+  const stateRes = await pool.query('SELECT config, categories FROM app_state WHERE id = 1');
+  const row = stateRes.rows[0] || getDefaultData();
+  const config = row.config || {};
+  if (!config.sevenTvEmotes || config.sevenTvEmotes.length === 0) {
+    config.sevenTvEmotes = [{ name: "Fondo", url: "/emotes/emote-1.png" }];
+  }
+  if (typeof config.sevenTvSetId === 'undefined') config.sevenTvSetId = "";
+
+  const votesRes = await pool.query(
+    'SELECT category_id, nominee_id, voter_id, voter_name, created_at FROM votes ORDER BY id ASC'
+  );
+  const votes = votesRes.rows.map(v => ({
+    categoryId: v.category_id,
+    nomineeId: v.nominee_id,
+    voterId: v.voter_id,
+    voterName: v.voter_name,
+    timestamp: v.created_at instanceof Date ? v.created_at.toISOString() : v.created_at
+  }));
+
+  return {
+    config,
+    categories: row.categories || [],
+    votes
+  };
+}
+
+async function writeState(data) {
+  if (!pool) {
+    fs.writeFileSync(DATA_FILE, JSON.stringify(data, null, 2), 'utf-8');
+    return;
+  }
+  await pool.query(
+    'UPDATE app_state SET config = $1::jsonb, categories = $2::jsonb, updated_at = NOW() WHERE id = 1',
+    [JSON.stringify(data.config), JSON.stringify(data.categories)]
+  );
+}
+
+async function insertVote(voteEntry, data) {
+  if (!pool) {
+    data.votes.push(voteEntry);
+    fs.writeFileSync(DATA_FILE, JSON.stringify(data, null, 2), 'utf-8');
+    return { duplicate: false };
+  }
+  try {
+    await pool.query(
+      'INSERT INTO votes (category_id, nominee_id, voter_id, voter_name, created_at) VALUES ($1, $2, $3, $4, $5)',
+      [voteEntry.categoryId, voteEntry.nomineeId, String(voteEntry.voterId), voteEntry.voterName, voteEntry.timestamp]
+    );
+    data.votes.push(voteEntry);
+    return { duplicate: false };
+  } catch (err) {
+    if (err && err.code === '23505') {
+      return { duplicate: true };
+    }
+    throw err;
+  }
+}
+
+async function clearAllVotes(data) {
+  data.votes = [];
+  if (!pool) {
+    fs.writeFileSync(DATA_FILE, JSON.stringify(data, null, 2), 'utf-8');
+    return;
+  }
+  await pool.query('DELETE FROM votes');
+}
+
+async function removeNomineeAndVotes(data, categoryId, nomineeId) {
+  if (!pool) {
+    data.votes = data.votes.filter(v => !(v.categoryId === categoryId && v.nomineeId === nomineeId));
+    fs.writeFileSync(DATA_FILE, JSON.stringify(data, null, 2), 'utf-8');
+    return;
+  }
+  await pool.query('DELETE FROM votes WHERE category_id = $1 AND nominee_id = $2', [categoryId, nomineeId]);
+  await writeState(data);
 }
 
 // ═══════════════════════════════════════════════════════
@@ -325,6 +479,12 @@ function generateCodeChallenge(verifier) {
 
 function isKickConfigured() {
   return Boolean(KICK_CONFIG.clientId && KICK_CONFIG.clientSecret);
+}
+
+function getKickRedirectUri(req) {
+  const configured = (process.env.KICK_REDIRECT_URI || '').trim();
+  if (configured) return configured;
+  return `${req.protocol}://${req.get('host')}/auth/kick/callback`;
 }
 
 // ═══════════════════════════════════════════════════════
@@ -456,7 +616,7 @@ app.get('/auth/kick', (req, res) => {
 
   const authUrl = new URL(KICK_CONFIG.authUrl);
   authUrl.searchParams.set('client_id', KICK_CONFIG.clientId);
-  authUrl.searchParams.set('redirect_uri', KICK_CONFIG.redirectUri);
+  authUrl.searchParams.set('redirect_uri', getKickRedirectUri(req));
   authUrl.searchParams.set('response_type', 'code');
   authUrl.searchParams.set('scope', KICK_CONFIG.scope);
   authUrl.searchParams.set('state', state);
@@ -492,7 +652,7 @@ app.get('/auth/kick/callback', async (req, res) => {
         client_secret: KICK_CONFIG.clientSecret,
         code: code,
         grant_type: 'authorization_code',
-        redirect_uri: KICK_CONFIG.redirectUri,
+        redirect_uri: getKickRedirectUri(req),
         code_verifier: codeVerifier
       })
     });
@@ -570,89 +730,106 @@ app.get('/auth/status', (req, res) => {
 // 🌐 RUTAS PÚBLICAS DE API (SIN DATOS PRIVADOS)
 // ═══════════════════════════════════════════════════════
 
-app.get('/api/categories', (req, res) => {
-  const data = readData();
-  res.json({
-    votingOpen: data.config.votingOpen,
-    categories: data.categories,
-    sevenTvEmotes: data.config.sevenTvEmotes || []
-  });
+app.get('/api/categories', async (req, res) => {
+  try {
+    const data = await readData();
+    res.json({
+      votingOpen: data.config.votingOpen,
+      categories: data.categories,
+      sevenTvEmotes: data.config.sevenTvEmotes || []
+    });
+  } catch (err) {
+    console.error('Error leyendo categorías:', err);
+    res.status(500).json({ error: 'Error cargando categorías' });
+  }
 });
 
-app.post('/api/vote', voteLimiter, (req, res) => {
+app.post('/api/vote', voteLimiter, async (req, res) => {
   if (!req.session.user) {
     return res.status(401).json({ error: 'Debes iniciar sesión con tu cuenta de Kick para votar.' });
   }
 
   const { categoryId, nomineeId } = req.body;
   const voterName = req.session.user.username.toLowerCase().trim();
-  const voterId = req.session.user.id;
+  const voterId = String(req.session.user.id);
 
   if (!categoryId || !nomineeId) {
     return res.status(400).json({ error: 'Faltan datos. Selecciona un nominado.' });
   }
 
-  const data = readData();
+  try {
+    const data = await readData();
 
-  if (!data.config.votingOpen) {
-    return res.status(403).json({ error: 'Las votaciones están cerradas.' });
+    if (!data.config.votingOpen) {
+      return res.status(403).json({ error: 'Las votaciones están cerradas.' });
+    }
+
+    const existingVote = data.votes.find(v =>
+      v.categoryId === categoryId && (String(v.voterId) === voterId || v.voterName === voterName)
+    );
+    if (existingVote) {
+      return res.status(409).json({ error: 'Ya votaste en esta categoría.' });
+    }
+
+    const category = data.categories.find(c => c.id === categoryId);
+    if (!category) return res.status(404).json({ error: 'Categoría no encontrada' });
+
+    const nominee = category.nominees.find(n => n.id === nomineeId);
+    if (!nominee) return res.status(404).json({ error: 'Nominado no encontrado' });
+
+    const voteEntry = {
+      categoryId,
+      nomineeId,
+      voterId,
+      voterName,
+      timestamp: new Date().toISOString()
+    };
+
+    const result = await insertVote(voteEntry, data);
+    if (result.duplicate) {
+      return res.status(409).json({ error: 'Ya votaste en esta categoría.' });
+    }
+
+    appendVoteBackupLog({
+      ...voteEntry,
+      categoryName: category.name,
+      nomineeName: nominee.name
+    });
+
+    res.json({ success: true, message: `Voto registrado para ${nominee.name}.` });
+
+    sendVoteNotificationEmail({
+      voterName,
+      voterId,
+      category,
+      nominee,
+      timestamp: voteEntry.timestamp,
+      data
+    }).catch(err => {
+      console.error('Error enviando mail de respaldo del voto:', err.message);
+    });
+  } catch (err) {
+    console.error('Error registrando voto:', err);
+    res.status(500).json({ error: 'Error guardando el voto. Intentalo de nuevo.' });
   }
-
-  const existingVote = data.votes.find(v =>
-    v.categoryId === categoryId && (v.voterId === voterId || v.voterName === voterName)
-  );
-  if (existingVote) {
-    return res.status(409).json({ error: 'Ya votaste en esta categoría.' });
-  }
-
-  const category = data.categories.find(c => c.id === categoryId);
-  if (!category) return res.status(404).json({ error: 'Categoría no encontrada' });
-
-  const nominee = category.nominees.find(n => n.id === nomineeId);
-  if (!nominee) return res.status(404).json({ error: 'Nominado no encontrado' });
-
-  const voteEntry = {
-    categoryId,
-    nomineeId,
-    voterId,
-    voterName,
-    timestamp: new Date().toISOString()
-  };
-
-  data.votes.push(voteEntry);
-
-  writeData(data);
-  appendVoteBackupLog({
-    ...voteEntry,
-    categoryName: category.name,
-    nomineeName: nominee.name
-  });
-
-  res.json({ success: true, message: `Voto registrado para ${nominee.name}.` });
-
-  sendVoteNotificationEmail({
-    voterName,
-    voterId,
-    category,
-    nominee,
-    timestamp: voteEntry.timestamp,
-    data
-  }).catch(err => {
-    console.error('Error enviando mail de respaldo del voto:', err.message);
-  });
 });
 
-app.get('/api/my-votes', (req, res) => {
+app.get('/api/my-votes', async (req, res) => {
   if (!req.session.user) {
     return res.json([]);
   }
 
-  const data = readData();
-  const username = req.session.user.username.toLowerCase().trim();
-  const userId = req.session.user.id;
+  try {
+    const data = await readData();
+    const username = req.session.user.username.toLowerCase().trim();
+    const userId = String(req.session.user.id);
 
-  const userVotes = data.votes.filter(v => v.voterId === userId || v.voterName === username);
-  res.json(userVotes);
+    const userVotes = data.votes.filter(v => String(v.voterId) === userId || v.voterName === username);
+    res.json(userVotes);
+  } catch (err) {
+    console.error('Error leyendo mis votos:', err);
+    res.status(500).json([]);
+  }
 });
 
 // ═══════════════════════════════════════════════════════
@@ -660,29 +837,43 @@ app.get('/api/my-votes', (req, res) => {
 // ═══════════════════════════════════════════════════════
 
 function getAdminPassword(data) {
-  return process.env.ADMIN_PASSWORD || data.config.adminPassword;
+  const envPass = (process.env.ADMIN_PASSWORD || '').trim();
+  if (data.config && data.config.customAdminPassword) {
+    return data.config.adminPassword;
+  }
+  return envPass || data.config.adminPassword;
 }
 
-function adminAuth(req, res, next) {
+async function adminAuth(req, res, next) {
   if (req.session && req.session.isAdmin) {
     return next();
   }
-  const password = req.headers['x-admin-password'];
-  const data = readData();
-  if (password && password === getAdminPassword(data)) {
-    return next();
+  try {
+    const password = req.headers['x-admin-password'];
+    const data = await readData();
+    if (password && password === getAdminPassword(data)) {
+      return next();
+    }
+    return res.status(401).json({ error: 'Acceso denegado. Solo la streamer puede ver esto.' });
+  } catch (err) {
+    console.error('Error autenticando admin:', err);
+    return res.status(500).json({ error: 'Error verificando acceso' });
   }
-  return res.status(401).json({ error: 'Acceso denegado. Solo la streamer puede ver esto.' });
 }
 
-app.post('/api/admin/login', adminLimiter, (req, res) => {
-  const { password } = req.body;
-  const data = readData();
-  if (password === getAdminPassword(data)) {
-    req.session.isAdmin = true;
-    res.json({ success: true });
-  } else {
-    res.status(401).json({ error: 'Contraseña incorrecta' });
+app.post('/api/admin/login', adminLimiter, async (req, res) => {
+  try {
+    const { password } = req.body;
+    const data = await readData();
+    if (password === getAdminPassword(data)) {
+      req.session.isAdmin = true;
+      res.json({ success: true });
+    } else {
+      res.status(401).json({ error: 'Contraseña incorrecta' });
+    }
+  } catch (err) {
+    console.error('Error en login admin:', err);
+    res.status(500).json({ error: 'Error interno al iniciar sesión' });
   }
 });
 
@@ -697,127 +888,156 @@ app.get('/api/admin/check', (req, res) => {
   res.json({ isAdmin: Boolean(req.session && req.session.isAdmin) });
 });
 
-app.get('/api/admin/results', adminAuth, (req, res) => {
-  const data = readData();
+app.get('/api/admin/results', adminAuth, async (req, res) => {
+  try {
+    const data = await readData();
 
-  const results = data.categories.map(cat => {
-    const categoryVotes = data.votes.filter(v => v.categoryId === cat.id);
-    const nomineesWithVotes = cat.nominees.map(nom => {
-      const nomVotes = categoryVotes.filter(v => v.nomineeId === nom.id);
+    const results = data.categories.map(cat => {
+      const categoryVotes = data.votes.filter(v => v.categoryId === cat.id);
+      const nomineesWithVotes = cat.nominees.map(nom => {
+        const nomVotes = categoryVotes.filter(v => v.nomineeId === nom.id);
+        return {
+          ...nom,
+          votes: nomVotes.length,
+          voters: nomVotes.map(v => v.voterName)
+        };
+      }).sort((a, b) => b.votes - a.votes);
+
       return {
-        ...nom,
-        votes: nomVotes.length,
-        voters: nomVotes.map(v => v.voterName)
+        id: cat.id,
+        name: cat.name,
+        emote: cat.emote,
+        type: cat.type,
+        totalVotes: categoryVotes.length,
+        voters: categoryVotes.map(v => ({ voterName: v.voterName, nomineeId: v.nomineeId })),
+        nominees: nomineesWithVotes
       };
-    }).sort((a, b) => b.votes - a.votes);
+    });
 
-    return {
-      id: cat.id,
-      name: cat.name,
-      emote: cat.emote,
-      type: cat.type,
-      totalVotes: categoryVotes.length,
-      voters: categoryVotes.map(v => ({ voterName: v.voterName, nomineeId: v.nomineeId })),
-      nominees: nomineesWithVotes
-    };
-  });
+    const detailedVotes = data.votes.map(v => {
+      const cat = data.categories.find(c => c.id === v.categoryId);
+      const nom = cat ? cat.nominees.find(n => n.id === v.nomineeId) : null;
+      return {
+        voterName: v.voterName,
+        categoryName: cat ? cat.name : `Cat #${v.categoryId}`,
+        nomineeName: nom ? nom.name : `Nom #${v.nomineeId}`,
+        timestamp: v.timestamp
+      };
+    }).reverse();
 
-  const detailedVotes = data.votes.map(v => {
-    const cat = data.categories.find(c => c.id === v.categoryId);
-    const nom = cat ? cat.nominees.find(n => n.id === v.nomineeId) : null;
-    return {
-      voterName: v.voterName,
-      categoryName: cat ? cat.name : `Cat #${v.categoryId}`,
-      nomineeName: nom ? nom.name : `Nom #${v.nomineeId}`,
-      timestamp: v.timestamp
-    };
-  }).reverse();
-
-  res.json({ results, detailedVotes });
+    res.json({ results, detailedVotes });
+  } catch (err) {
+    console.error('Error cargando resultados:', err);
+    res.status(500).json({ error: 'Error cargando resultados' });
+  }
 });
 
-app.get('/api/admin/export-csv', adminAuth, (req, res) => {
-  const data = readData();
-  const lines = ['Usuario,Categoria,Nominado,Fecha'];
+app.get('/api/admin/export-csv', adminAuth, async (req, res) => {
+  try {
+    const data = await readData();
+    const lines = ['Usuario,Categoria,Nominado,Fecha'];
 
-  data.votes.forEach(v => {
-    const cat = data.categories.find(c => c.id === v.categoryId);
-    const nom = cat ? cat.nominees.find(n => n.id === v.nomineeId) : null;
-    const row = [
-      `"${(v.voterName || '').replace(/"/g, '""')}"`,
-      `"${(cat ? cat.name : v.categoryId).toString().replace(/"/g, '""')}"`,
-      `"${(nom ? nom.name : v.nomineeId).toString().replace(/"/g, '""')}"`,
-      `"${v.timestamp || ''}"`
-    ].join(',');
-    lines.push(row);
-  });
+    data.votes.forEach(v => {
+      const cat = data.categories.find(c => c.id === v.categoryId);
+      const nom = cat ? cat.nominees.find(n => n.id === v.nomineeId) : null;
+      const row = [
+        `"${(v.voterName || '').replace(/"/g, '""')}"`,
+        `"${(cat ? cat.name : v.categoryId).toString().replace(/"/g, '""')}"`,
+        `"${(nom ? nom.name : v.nomineeId).toString().replace(/"/g, '""')}"`,
+        `"${v.timestamp || ''}"`
+      ].join(',');
+      lines.push(row);
+    });
 
-  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-  res.setHeader('Content-Disposition', 'attachment; filename="lurker-awards-votos.csv"');
-  res.send('\uFEFF' + lines.join('\n'));
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', 'attachment; filename="lurker-awards-votos.csv"');
+    res.send('\uFEFF' + lines.join('\n'));
+  } catch (err) {
+    console.error('Error exportando CSV:', err);
+    res.status(500).json({ error: 'Error exportando CSV' });
+  }
 });
 
-app.post('/api/admin/toggle-voting', adminAuth, (req, res) => {
-  const data = readData();
-  data.config.votingOpen = !data.config.votingOpen;
-  writeData(data);
-  res.json({ votingOpen: data.config.votingOpen });
+app.post('/api/admin/toggle-voting', adminAuth, async (req, res) => {
+  try {
+    const data = await readData();
+    data.config.votingOpen = !data.config.votingOpen;
+    await writeState(data);
+    res.json({ votingOpen: data.config.votingOpen });
+  } catch (err) {
+    console.error('Error toggling voting:', err);
+    res.status(500).json({ error: 'Error actualizando estado' });
+  }
 });
 
-app.post('/api/admin/nominees', adminAuth, (req, res) => {
-  const { categoryId, name } = req.body;
-  if (!categoryId || !name) return res.status(400).json({ error: 'Faltan datos' });
+app.post('/api/admin/nominees', adminAuth, async (req, res) => {
+  try {
+    const { categoryId, name } = req.body;
+    if (!categoryId || !name) return res.status(400).json({ error: 'Faltan datos' });
 
-  const data = readData();
-  const category = data.categories.find(c => c.id === categoryId);
-  if (!category) return res.status(404).json({ error: 'Categoría no encontrada' });
+    const data = await readData();
+    const category = data.categories.find(c => c.id === categoryId);
+    if (!category) return res.status(404).json({ error: 'Categoría no encontrada' });
 
-  const maxId = Math.max(0, ...category.nominees.map(n => n.id));
-  const newNominee = { id: maxId + 1, name: name.trim() };
-  category.nominees.push(newNominee);
-  writeData(data);
+    const maxId = Math.max(0, ...category.nominees.map(n => n.id));
+    const newNominee = { id: maxId + 1, name: name.trim() };
+    category.nominees.push(newNominee);
+    await writeState(data);
 
-  res.json({ success: true, nominee: newNominee });
+    res.json({ success: true, nominee: newNominee });
+  } catch (err) {
+    console.error('Error agregando nominado:', err);
+    res.status(500).json({ error: 'Error agregando nominado' });
+  }
 });
 
-app.delete('/api/admin/nominees/:categoryId/:nomineeId', adminAuth, (req, res) => {
-  const categoryId = parseInt(req.params.categoryId);
-  const nomineeId = parseInt(req.params.nomineeId);
+app.delete('/api/admin/nominees/:categoryId/:nomineeId', adminAuth, async (req, res) => {
+  try {
+    const categoryId = parseInt(req.params.categoryId);
+    const nomineeId = parseInt(req.params.nomineeId);
 
-  const data = readData();
-  const category = data.categories.find(c => c.id === categoryId);
-  if (!category) return res.status(404).json({ error: 'Categoría no encontrada' });
+    const data = await readData();
+    const category = data.categories.find(c => c.id === categoryId);
+    if (!category) return res.status(404).json({ error: 'Categoría no encontrada' });
 
-  category.nominees = category.nominees.filter(n => n.id !== nomineeId);
-  data.votes = data.votes.filter(v => !(v.categoryId === categoryId && v.nomineeId === nomineeId));
-  writeData(data);
+    category.nominees = category.nominees.filter(n => n.id !== nomineeId);
+    await removeNomineeAndVotes(data, categoryId, nomineeId);
 
-  res.json({ success: true });
+    res.json({ success: true });
+  } catch (err) {
+    console.error('Error eliminando nominado:', err);
+    res.status(500).json({ error: 'Error eliminando nominado' });
+  }
 });
 
-app.put('/api/admin/nominees/:categoryId/:nomineeId', adminAuth, (req, res) => {
-  const categoryId = parseInt(req.params.categoryId);
-  const nomineeId = parseInt(req.params.nomineeId);
-  const { name } = req.body;
+app.put('/api/admin/nominees/:categoryId/:nomineeId', adminAuth, async (req, res) => {
+  try {
+    const categoryId = parseInt(req.params.categoryId);
+    const nomineeId = parseInt(req.params.nomineeId);
+    const { name } = req.body;
 
-  const data = readData();
-  const category = data.categories.find(c => c.id === categoryId);
-  if (!category) return res.status(404).json({ error: 'Categoría no encontrada' });
+    const data = await readData();
+    const category = data.categories.find(c => c.id === categoryId);
+    if (!category) return res.status(404).json({ error: 'Categoría no encontrada' });
 
-  const nominee = category.nominees.find(n => n.id === nomineeId);
-  if (!nominee) return res.status(404).json({ error: 'Nominado no encontrado' });
+    const nominee = category.nominees.find(n => n.id === nomineeId);
+    if (!nominee) return res.status(404).json({ error: 'Nominado no encontrado' });
 
-  nominee.name = name.trim();
-  writeData(data);
+    nominee.name = name.trim();
+    await writeState(data);
 
-  res.json({ success: true, nominee });
+    res.json({ success: true, nominee });
+  } catch (err) {
+    console.error('Error editando nominado:', err);
+    res.status(500).json({ error: 'Error editando nominado' });
+  }
 });
 
 app.post('/api/admin/7tv', adminAuth, async (req, res) => {
   const { setInput } = req.body;
-  const data = readData();
 
   try {
+    const data = await readData();
     let emotes = [];
 
     if (setInput && setInput.trim()) {
@@ -843,7 +1063,7 @@ app.post('/api/admin/7tv', adminAuth, async (req, res) => {
     }
 
     data.config.sevenTvEmotes = emotes;
-    writeData(data);
+    await writeState(data);
     res.json({ success: true, count: emotes.length, emotes });
   } catch (err) {
     console.error('Error importando 7TV:', err);
@@ -851,22 +1071,32 @@ app.post('/api/admin/7tv', adminAuth, async (req, res) => {
   }
 });
 
-app.post('/api/admin/change-password', adminAuth, (req, res) => {
-  const { newPassword } = req.body;
-  if (!newPassword || newPassword.trim().length < 4) {
-    return res.status(400).json({ error: 'La contraseña debe tener al menos 4 caracteres' });
+app.post('/api/admin/change-password', adminAuth, async (req, res) => {
+  try {
+    const { newPassword } = req.body;
+    if (!newPassword || newPassword.trim().length < 4) {
+      return res.status(400).json({ error: 'La contraseña debe tener al menos 4 caracteres' });
+    }
+    const data = await readData();
+    data.config.adminPassword = newPassword.trim();
+    data.config.customAdminPassword = true;
+    await writeState(data);
+    res.json({ success: true });
+  } catch (err) {
+    console.error('Error cambiando contraseña:', err);
+    res.status(500).json({ error: 'Error cambiando contraseña' });
   }
-  const data = readData();
-  data.config.adminPassword = newPassword.trim();
-  writeData(data);
-  res.json({ success: true });
 });
 
-app.post('/api/admin/reset-votes', adminAuth, (req, res) => {
-  const data = readData();
-  data.votes = [];
-  writeData(data);
-  res.json({ success: true, message: 'Todos los votos han sido eliminados.' });
+app.post('/api/admin/reset-votes', adminAuth, async (req, res) => {
+  try {
+    const data = await readData();
+    await clearAllVotes(data);
+    res.json({ success: true, message: 'Todos los votos han sido eliminados.' });
+  } catch (err) {
+    console.error('Error reseteando votos:', err);
+    res.status(500).json({ error: 'Error reseteando votos' });
+  }
 });
 
 app.post('/api/admin/test-email', adminAuth, async (req, res) => {
@@ -892,36 +1122,48 @@ app.post('/api/admin/test-email', adminAuth, async (req, res) => {
   }
 });
 
-app.get('/api/admin/stats', adminAuth, (req, res) => {
-  const data = readData();
-  const uniqueVoters = [...new Set(data.votes.map(v => v.voterName))];
-  const mailCfg = getMailConfig();
-  res.json({
-    totalVotes: data.votes.length,
-    uniqueVoters: uniqueVoters.length,
-    votingOpen: data.config.votingOpen,
-    sevenTvSetId: data.config.sevenTvSetId || '',
-    sevenTvCount: (data.config.sevenTvEmotes || []).length,
-    mailConfigured: isMailConfigured(),
-    notifyEmail: isMailConfigured() ? mailCfg.to : ''
-  });
+app.get('/api/admin/stats', adminAuth, async (req, res) => {
+  try {
+    const data = await readData();
+    const uniqueVoters = [...new Set(data.votes.map(v => v.voterName))];
+    const mailCfg = getMailConfig();
+    res.json({
+      totalVotes: data.votes.length,
+      uniqueVoters: uniqueVoters.length,
+      votingOpen: data.config.votingOpen,
+      sevenTvSetId: data.config.sevenTvSetId || '',
+      sevenTvCount: (data.config.sevenTvEmotes || []).length,
+      mailConfigured: isMailConfigured(),
+      notifyEmail: isMailConfigured() ? mailCfg.to : '',
+      dbMode: pool ? 'PostgreSQL' : 'JSON local'
+    });
+  } catch (err) {
+    console.error('Error cargando stats:', err);
+    res.status(500).json({ error: 'Error cargando estadísticas' });
+  }
 });
 
 // ═══════════════════════════════════════════════════════
 // 🚀 INICIAR SERVIDOR
 // ═══════════════════════════════════════════════════════
 
-readData();
-
-app.listen(PORT, () => {
-  console.log('');
-  console.log('  =================================================');
-  console.log('           LURKER AWARDS - Servidor activo');
-  console.log(`   Pagina:   http://localhost:${PORT}`);
-  console.log(`   Privado:  http://localhost:${PORT}/admin.html`);
-  console.log('   Pass:     lurker2026');
-  console.log(isKickConfigured() ? '   Kick OAuth: CONFIGURADO' : '   Kick OAuth: NO CONFIGURADO');
-  console.log(isMailConfigured() ? `   Mail Backup: CONFIGURADO (${getMailConfig().to})` : '   Mail Backup: PENDIENTE (.env)');
-  console.log('  =================================================');
-  console.log('');
-});
+initDatabase()
+  .then(() => {
+    app.listen(PORT, () => {
+      console.log('');
+      console.log('  =================================================');
+      console.log('           LURKER AWARDS - Servidor activo');
+      console.log(`   Pagina:   http://localhost:${PORT}`);
+      console.log(`   Privado:  http://localhost:${PORT}/admin.html`);
+      console.log('   Pass:     lurker2026');
+      console.log(`   Base de Datos: ${pool ? 'PostgreSQL (persistente)' : 'JSON local (data.json)'}`);
+      console.log(isKickConfigured() ? '   Kick OAuth: CONFIGURADO' : '   Kick OAuth: NO CONFIGURADO');
+      console.log(isMailConfigured() ? `   Mail Backup: CONFIGURADO (${getMailConfig().to})` : '   Mail Backup: PENDIENTE (.env)');
+      console.log('  =================================================');
+      console.log('');
+    });
+  })
+  .catch(err => {
+    console.error('Error inicializando la base de datos:', err);
+    process.exit(1);
+  });
