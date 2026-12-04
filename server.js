@@ -492,17 +492,22 @@ function getKickRedirectUri(req) {
 // ═══════════════════════════════════════════════════════
 
 function getMailConfig() {
+  const resendApiKey = (process.env.RESEND_API_KEY || '').trim();
+  const brevoApiKey = (process.env.BREVO_API_KEY || '').trim();
   const user = (process.env.SMTP_USER || '').trim();
   const pass = (process.env.SMTP_PASS || '').trim();
   const to = (process.env.NOTIFY_EMAIL || user).trim();
+  const from = (process.env.MAIL_FROM || '').trim();
   const host = (process.env.SMTP_HOST || '').trim();
   const port = parseInt(process.env.SMTP_PORT || '465', 10);
   const secure = process.env.SMTP_SECURE ? process.env.SMTP_SECURE === 'true' : port === 465;
-  return { user, pass, to, host, port, secure };
+  return { resendApiKey, brevoApiKey, user, pass, to, from, host, port, secure };
 }
 
 function isMailConfigured() {
   const cfg = getMailConfig();
+  if (cfg.resendApiKey && cfg.to) return true;
+  if (cfg.brevoApiKey && cfg.to) return true;
   return Boolean(cfg.user && cfg.pass && cfg.to);
 }
 
@@ -519,6 +524,67 @@ function createMailTransporter() {
   return nodemailer.createTransport({
     service: 'gmail',
     auth: { user: cfg.user, pass: cfg.pass }
+  });
+}
+
+async function sendEmail({ subject, text, html }) {
+  const cfg = getMailConfig();
+  if (!isMailConfigured()) {
+    throw new Error('Correo no configurado.');
+  }
+
+  // En Render Free los puertos SMTP (25/465/587) están bloqueados; HTTPS API funciona siempre.
+  if (cfg.resendApiKey) {
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${cfg.resendApiKey}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        from: cfg.from || 'Lurker Awards 2026 <onboarding@resend.dev>',
+        to: [cfg.to],
+        subject,
+        text,
+        html
+      })
+    });
+    if (!res.ok) {
+      const body = await res.text();
+      throw new Error(`Resend (${res.status}): ${body}`);
+    }
+    return;
+  }
+
+  if (cfg.brevoApiKey) {
+    const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: {
+        'api-key': cfg.brevoApiKey,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        sender: { name: 'Lurker Awards 2026', email: cfg.from || cfg.to },
+        to: [{ email: cfg.to }],
+        subject,
+        textContent: text,
+        htmlContent: html
+      })
+    });
+    if (!res.ok) {
+      const body = await res.text();
+      throw new Error(`Brevo (${res.status}): ${body}`);
+    }
+    return;
+  }
+
+  const transporter = createMailTransporter();
+  await transporter.sendMail({
+    from: `"Lurker Awards 2026" <${cfg.user}>`,
+    to: cfg.to,
+    subject,
+    text,
+    html
   });
 }
 
@@ -541,9 +607,6 @@ function appendVoteBackupLog(entry) {
 
 async function sendVoteNotificationEmail({ voterName, voterId, category, nominee, timestamp, data }) {
   if (!isMailConfigured()) return;
-
-  const cfg = getMailConfig();
-  const transporter = createMailTransporter();
 
   const categoryVotes = data.votes.filter(v => v.categoryId === category.id);
   const standings = category.nominees
@@ -593,13 +656,7 @@ async function sendVoteNotificationEmail({ voterName, voterId, category, nominee
     </div>
   `;
 
-  await transporter.sendMail({
-    from: `"Lurker Awards 2026" <${cfg.user}>`,
-    to: cfg.to,
-    subject,
-    text,
-    html
-  });
+  await sendEmail({ subject, text, html });
 }
 
 app.get('/auth/kick', (req, res) => {
@@ -1102,15 +1159,12 @@ app.post('/api/admin/reset-votes', adminAuth, async (req, res) => {
 app.post('/api/admin/test-email', adminAuth, async (req, res) => {
   if (!isMailConfigured()) {
     return res.status(400).json({
-      error: 'Falta configurar SMTP_USER, SMTP_PASS y NOTIFY_EMAIL en las variables de entorno (.env).'
+      error: 'Falta configurar NOTIFY_EMAIL junto con RESEND_API_KEY (o BREVO_API_KEY / SMTP) en las variables de entorno.'
     });
   }
   try {
     const cfg = getMailConfig();
-    const transporter = createMailTransporter();
-    await transporter.sendMail({
-      from: `"Lurker Awards 2026" <${cfg.user}>`,
-      to: cfg.to,
+    await sendEmail({
       subject: '[Lurker Awards] Prueba de respaldo por mail',
       text: 'El respaldo automático por correo de Lurker Awards 2026 está funcionando correctamente.',
       html: '<p>El respaldo automático por correo de <strong>Lurker Awards 2026</strong> está funcionando correctamente.</p>'
