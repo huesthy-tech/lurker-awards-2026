@@ -145,25 +145,6 @@
       ]
     },
     {
-      "id": 4,
-      "name": "Mejor Clip",
-      "emote": "/emotes/emote-5.png",
-      "type": "streamer",
-      "description": "El clip más épico del año",
-      "nominees": [
-        {
-          "id": 401,
-          "name": "B Grande",
-          "videoUrl": "/clips/clip_1.mp4"
-        },
-        {
-          "id": 402,
-          "name": "La Domada",
-          "videoUrl": "/clips/clip_domada.mp4"
-        }
-      ]
-    },
-    {
       "id": 5,
       "name": "Mejor Rage",
       "emote": "/emotes/emote-6.png",
@@ -925,11 +906,6 @@
           "id": 2401,
           "name": "Out of Context - Adrian",
           "videoUrl": "/clips/ooc_adrian.mp4"
-        },
-        {
-          "id": 2402,
-          "name": "Out of Context - Jhoan",
-          "videoUrl": "/clips/ooc_jhoan.mp4"
         },
         {
           "id": 2403,
