@@ -1,0 +1,16 @@
+{
+  "name": "lurker-awards",
+  "version": "1.0.0",
+  "description": "🐰 Lurker Awards - Votaciones de la comunidad",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "express": "^4.21.0",
+    "express-rate-limit": "^8.7.5",
+    "express-session": "^1.18.1",
+    "nodemailer": "^10.6.2"
+  }
+}

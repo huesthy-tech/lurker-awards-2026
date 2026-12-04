@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Panel Privado — Lurker Awards 2026</title>
+  <link rel="icon" type="image/png" href="/emotes/emote-1.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Rubik+Bubbles&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --bg: linear-gradient(180deg, #4ecbf5 0%, #6ce0e8 30%, #c7f7f2 60%, #fff3d6 85%, #ffe0b5 100%);
+      --card: rgba(255, 255, 255, 0.18);
+      --coral: #ff5e62;
+      --turquoise: #00c2cb;
+      --mint: #10b981;
+      --text: #162436;
+      --muted: #52657a;
+      --font-title: "Rubik Bubbles", "Bubble Font", cursive, sans-serif;
+      --font-body: "Helvetica Neue", Helvetica, Arial, sans-serif;
+      --font-ui: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    }
+    body {
+      font-family: var(--font-ui);
+      background: var(--bg);
+      background-attachment: fixed;
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+    .container { max-width: 1120px; margin: 0 auto; padding: 24px 20px; position: relative; z-index: 2; }
+
+    /* ── EMOTES CAYENDO EN EL FONDO ── */
+    .floating-emotes {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .falling-emote {
+      position: absolute;
+      top: -80px;
+      opacity: 0.42;
+      animation: fallDown linear infinite;
+      user-select: none;
+      will-change: transform;
+    }
+    .falling-emote img {
+      width: 48px;
+      height: 48px;
+      object-fit: contain;
+      display: block;
+      filter: drop-shadow(0 4px 10px rgba(22, 36, 54, 0.14));
+    }
+    @keyframes fallDown {
+      0% { transform: translateY(-80px) rotate(-10deg); opacity: 0; }
+      10% { opacity: 0.42; }
+      90% { opacity: 0.42; }
+      100% { transform: translateY(calc(100vh + 100px)) rotate(25deg); opacity: 0; }
+    }
+
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 9999;
+      pointer-events: none;
+    }
+
+    /* Login */
+    .login-screen { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 20px; position: relative; z-index: 2; }
+    .login-box { background: rgba(255,255,255,0.22); border: 2px solid rgba(255,255,255,0.45); border-radius: 26px; padding: 40px; text-align: center; max-width: 400px; width: 100%; box-shadow: 0 20px 50px rgba(0,120,160,0.16); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
+    .login-box h1 { font-family: var(--font-title); font-size: 1.8rem; font-weight: 400; color: var(--text); margin-bottom: 8px; }
+    .login-box p { color: var(--muted); margin-bottom: 22px; font-size: 0.92rem; }
+    .login-box input { width: 100%; padding: 12px 16px; background: #f8fafc; border: 2px solid #e2e8f0; border-radius: 12px; color: var(--text); font-size: 1rem; outline: none; margin-bottom: 14px; }
+    .login-box input:focus { border-color: var(--turquoise); }
+    .login-box button { width: 100%; padding: 12px; background: linear-gradient(135deg, #ff5e62, #ff9966); color: white; border: none; border-radius: 12px; font-weight: 700; font-size: 1rem; cursor: pointer; transition: 0.25s; }
+    .login-box button:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(255,94,98,0.35); }
+    .login-error { color: #dc2626; font-size: 0.85rem; margin-top: 10px; }
+
+    /* Dashboard */
+    .dashboard { display: none; }
+    .dashboard.active { display: block; }
+    .dash-header { display: flex; align-items: center; justify-content: space-between; padding-bottom: 18px; border-bottom: 2px solid rgba(255,255,255,0.55); margin-bottom: 22px; flex-wrap: wrap; gap: 14px; }
+    .dash-header h1 { font-family: var(--font-title); font-size: 1.7rem; font-weight: 400; color: #ffffff; text-shadow: 0 3px 12px rgba(0,100,150,0.35); }
+    .private-pill { display: inline-block; font-family: var(--font-ui); font-size: 0.72rem; background: #ffffff; color: #be123c; padding: 4px 12px; border-radius: 50px; margin-left: 8px; font-weight: 700; vertical-align: middle; text-shadow: none; }
+    .dash-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    /* Stats */
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-bottom: 22px; }
+    .stat-card { background: rgba(255,255,255,0.18); border: 2px solid rgba(255,255,255,0.35); border-radius: 20px; padding: 16px; text-align: center; box-shadow: 0 8px 24px rgba(0,120,160,0.1); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+    .stat-value { font-family: var(--font-body); font-size: 2.3rem; color: var(--coral); letter-spacing: 0.04em; }
+    .stat-label { font-size: 0.82rem; color: var(--muted); font-weight: 600; margin-top: 2px; }
+
+    /* Tabs */
+    .tabs { display: flex; gap: 10px; margin-bottom: 22px; flex-wrap: wrap; }
+    .tab-btn { padding: 10px 20px; border-radius: 50px; border: 2px solid rgba(255,255,255,0.85); background: rgba(255,255,255,0.75); color: var(--text); font-weight: 700; font-size: 0.88rem; cursor: pointer; transition: 0.2s; backdrop-filter: blur(8px); }
+    .tab-btn.active { background: linear-gradient(135deg, #ff5e62, #ff9966); color: white; border-color: transparent; box-shadow: 0 6px 18px rgba(255,94,98,0.35); }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Buttons */
+    .btn { padding: 9px 18px; border: none; border-radius: 50px; font-weight: 700; font-size: 0.86rem; cursor: pointer; transition: 0.25s; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+    .btn:hover { transform: translateY(-2px); }
+    .btn-mint { background: var(--mint); color: #ffffff; }
+    .btn-coral { background: linear-gradient(135deg, #ff5e62, #ff8c42); color: #ffffff; box-shadow: 0 6px 18px rgba(255,94,98,0.3); }
+    .btn-turquoise { background: linear-gradient(135deg, #00c2cb, #0096ff); color: #ffffff; box-shadow: 0 6px 18px rgba(0,150,255,0.28); }
+    .btn-gold { background: linear-gradient(135deg, #fef08a, #facc15, #f59e0b); color: #451a03; box-shadow: 0 8px 24px rgba(245,158,11,0.45); font-size: 0.95rem; padding: 12px 28px; }
+    .btn-red { background: #ffe4e6; color: #be123c; }
+    .btn-sm { padding: 4px 10px; font-size: 0.75rem; border-radius: 50px; }
+    .btn-outline { background: rgba(255,255,255,0.92); border: 1px solid #cbd5e1; color: var(--text); }
+
+    /* ═══════════════════════════════════════════════════════
+       MODO DIAPOSITIVA DE CEREMONIA
+       ═══════════════════════════════════════════════════════ */
+    .slide-controls-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: rgba(255, 255, 255, 0.18);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      padding: 12px 20px;
+      border-radius: 50px;
+      margin-bottom: 22px;
+      box-shadow: 0 8px 24px rgba(0,120,160,0.1);
+      flex-wrap: wrap;
+      border: 1px solid rgba(255,255,255,0.35);
+    }
+    .slide-nav { display: flex; align-items: center; gap: 10px; }
+    .slide-counter { font-family: var(--font-body); font-size: 1.3rem; color: var(--text); min-width: 65px; text-align: center; }
+    .slide-jump {
+      padding: 7px 14px;
+      border-radius: 50px;
+      border: 2px solid #bae6fd;
+      background: #ffffff;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.85rem;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .slide-stage {
+      position: relative;
+      background: rgba(255, 255, 255, 0.18);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 2px solid rgba(255,255,255,0.4);
+      border-radius: 36px;
+      padding: 44px 34px;
+      min-height: 480px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 120, 160, 0.16);
+      transition: all 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      overflow: hidden;
+    }
+
+    .slide-stage.stage-winner {
+      border-color: #f59e0b;
+      box-shadow: 0 24px 70px rgba(245, 158, 11, 0.38), inset 0 0 60px rgba(253, 224, 71, 0.25);
+    }
+
+    .slide-stage.slide-enter {
+      animation: slideSwap 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes slideSwap {
+      0% { opacity: 0; transform: translateX(40px) scale(0.97); }
+      100% { opacity: 1; transform: translateX(0) scale(1); }
+    }
+
+    .slide-step-pill {
+      display: inline-block;
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      background: #e0f2fe;
+      color: #0369a1;
+      padding: 5px 16px;
+      border-radius: 50px;
+      margin-bottom: 18px;
+    }
+
+    .slide-emote-wrap {
+      width: 112px;
+      height: 112px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #fff5f8, #e0f7fa);
+      padding: 16px;
+      margin: 0 auto 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 12px 30px rgba(0,150,200,0.16);
+      border: 4px solid #ffffff;
+      animation: heroBounceIn 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .slide-emote-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .slide-cat-title {
+      font-family: var(--font-title);
+      font-size: clamp(2rem, 5vw, 3.2rem);
+      font-weight: 400;
+      margin-bottom: 10px;
+      background: linear-gradient(90deg, #ff4d8d, #ff8c42, #ffb703, #00c2cb, #0096ff, #ff4d8d);
+      background-size: 260% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: rgbFlow 5s linear infinite, heroBounceIn 0.55s ease;
+    }
+
+    @keyframes rgbFlow {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 260% 50%; }
+    }
+
+    @keyframes heroBounceIn {
+      0% { opacity: 0; transform: scale(0.75) translateY(20px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .slide-cat-subtitle {
+      font-family: var(--font-body);
+      font-size: 1.35rem;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 26px;
+    }
+
+    /* Paso 2: Nominados animados */
+    .slide-nominees {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      width: 100%;
+      max-width: 860px;
+      margin: 10px 0 28px;
+    }
+
+    .slide-nominee-card {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 15px 20px;
+      border-radius: 50px;
+      background: #f8fafc;
+      border: 2px solid #cbd5e1;
+      font-family: var(--font-body);
+      font-size: 1.35rem;
+      letter-spacing: 0.05em;
+      color: var(--text);
+      opacity: 0;
+      transform: translateY(22px) scale(0.92);
+      animation: nomineePopIn 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+      transition: all 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes nomineePopIn {
+      0% { opacity: 0; transform: translateY(22px) scale(0.92); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .slide-nominee-card.dimmed {
+      opacity: 0.45;
+      transform: scale(0.96);
+      filter: grayscale(0.3);
+    }
+
+    /* Paso 3: Animación ÉPICA del Ganador en Dorado */
+    .slide-nominee-card.is-winner {
+      opacity: 1 !important;
+      background: linear-gradient(135deg, #fffbeb 0%, #fde047 38%, #fbbf24 70%, #f59e0b 100%);
+      border: 3px solid #b45309;
+      color: #451a03;
+      box-shadow: 0 0 35px rgba(250, 204, 21, 0.85), 0 14px 34px rgba(180, 83, 9, 0.35);
+      animation: epicWinnerReveal 0.85s cubic-bezier(0.34, 1.56, 0.64, 1) forwards, goldPulse 2.2s ease-in-out 0.85s infinite;
+      z-index: 3;
+    }
+
+    @keyframes epicWinnerReveal {
+      0% { transform: scale(0.85); filter: brightness(1.6); }
+      50% { transform: scale(1.12); filter: brightness(1.25); }
+      100% { transform: scale(1.06); filter: brightness(1); }
+    }
+
+    @keyframes goldPulse {
+      0%, 100% { box-shadow: 0 0 28px rgba(250, 204, 21, 0.75), 0 12px 30px rgba(180, 83, 9, 0.3); }
+      50% { box-shadow: 0 0 50px rgba(250, 204, 21, 1), 0 16px 40px rgba(180, 83, 9, 0.5); }
+    }
+
+    .winner-badge {
+      display: inline-block;
+      background: #78350f;
+      color: #fef08a;
+      font-family: var(--font-ui);
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 50px;
+      letter-spacing: 0.08em;
+      margin-left: 8px;
+      vertical-align: middle;
+    }
+
+    .nominee-vote-count {
+      font-family: var(--font-ui);
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+    .slide-nominee-card.is-winner .nominee-vote-count {
+      color: #78350f;
+      font-weight: 800;
+    }
+
+    .slide-actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    /* Cards Resultados Detallados */
+    .result-card { background: var(--card); border: 2px solid #ffffff; border-radius: 22px; padding: 22px; margin-bottom: 18px; box-shadow: 0 8px 24px rgba(0,120,160,0.08); }
+    .result-header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+    .result-title { font-family: var(--font-title); font-size: 1.2rem; font-weight: 400; }
+    .result-total { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+    .result-bar-wrapper { margin-bottom: 12px; }
+    .result-bar-info { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; font-size: 0.9rem; gap: 8px; flex-wrap: wrap; }
+    .result-bar-name { font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .result-bar-votes { font-size: 0.82rem; color: var(--muted); font-weight: 600; }
+    .result-bar { height: 22px; background: #f1f5f9; border-radius: 12px; overflow: hidden; }
+    .result-bar-fill { height: 100%; border-radius: 12px; transition: width 0.8s ease; display: flex; align-items: center; padding-left: 10px; font-size: 0.75rem; font-weight: 700; color: var(--text); }
+
+    .voters-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .voter-chip { font-size: 0.74rem; background: #e0f2fe; color: #0369a1; padding: 2px 10px; border-radius: 50px; font-weight: 600; }
+
+    .add-nominee-form { display: flex; gap: 8px; margin-top: 14px; padding-top: 14px; border-top: 1px solid #f1f5f9; }
+    .add-nominee-form input, .config-input { flex: 1; padding: 9px 14px; background: #f8fafc; border: 2px solid #e2e8f0; border-radius: 12px; color: var(--text); outline: none; font-size: 0.9rem; }
+    .add-nominee-form input:focus, .config-input:focus { border-color: var(--turquoise); }
+
+    /* Table */
+    .filter-bar { margin-bottom: 14px; display: flex; gap: 10px; }
+    .votes-table-wrap { background: var(--card); border: 2px solid #ffffff; border-radius: 20px; overflow-x: auto; box-shadow: 0 8px 24px rgba(0,120,160,0.08); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { text-align: left; padding: 12px 16px; border-bottom: 1px solid #f1f5f9; }
+    th { background: #f8fafc; font-weight: 700; color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; }
+
+    .emote-preview { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+    .emote-preview img { width: 42px; height: 42px; object-fit: contain; background: #f8fafc; border-radius: 10px; padding: 4px; border: 1px solid #e2e8f0; }
+
+    .status-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+    .status-dot.open { background: #22c55e; }
+    .status-dot.closed { background: #ef4444; }
+  </style>
+</head>
+<body>
+
+  <!-- LLUVIA DE EMOTES EN EL FONDO -->
+  <div class="floating-emotes" id="floatingEmotes"></div>
+
+  <!-- CONFETI DORADO -->
+  <canvas id="confettiCanvas"></canvas>
+
+  <!-- LOGIN PRIVADO -->
+  <div class="login-screen" id="loginScreen">
+    <div class="login-box">
+      <h1>Zona Privada</h1>
+      <p>Solo tú puedes ver los votos registrados y presentar la ceremonia</p>
+      <input type="password" id="adminPassword" placeholder="Contraseña privada..." autofocus>
+      <button onclick="login()">Entrar</button>
+      <p class="login-error" id="loginError"></p>
+    </div>
+  </div>
+
+  <!-- DASHBOARD PRIVADO -->
+  <div class="dashboard" id="dashboard">
+    <div class="container">
+      <div class="dash-header">
+        <div>
+          <h1>Lurker Awards <span class="private-pill">Solo tú puedes ver esto</span></h1>
+        </div>
+        <div class="dash-actions">
+          <button class="btn btn-mint" id="btnToggleVoting" onclick="toggleVoting()">Cargando...</button>
+          <a href="/api/admin/export-csv" class="btn btn-turquoise">Descargar CSV</a>
+          <button class="btn btn-red" onclick="resetVotes()">Resetear Votos</button>
+          <a href="/" class="btn btn-outline">Ir a la página</a>
+          <button class="btn btn-outline" onclick="logoutAdmin()">Salir</button>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-value" id="statTotalVotes">0</div>
+          <div class="stat-label">Votos totales</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="statUniqueVoters">0</div>
+          <div class="stat-label">Votantes únicos (Kick)</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="statCategories">0</div>
+          <div class="stat-label">Categorías</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="statStatus" style="font-size: 1.4rem; line-height: 2.4rem;">—</div>
+          <div class="stat-label">Estado</div>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('ceremony', this)">Diapositiva de Ganadores</button>
+        <button class="tab-btn" onclick="switchTab('results', this)">Sumatoria y Votantes por Categoría</button>
+        <button class="tab-btn" onclick="switchTab('votes', this)">Registro de Votos (Kick)</button>
+        <button class="tab-btn" onclick="switchTab('settings', this)">Emotes 7TV y Contraseña</button>
+      </div>
+
+      <!-- Tab 1: Diapositiva paso a paso -->
+      <div class="tab-panel active" id="tab-ceremony">
+        <div class="slide-controls-top">
+          <div class="slide-nav">
+            <button class="btn btn-outline" onclick="changeSlide(-1)">Anterior</button>
+            <span class="slide-counter" id="slideCounter">1 / 1</span>
+            <button class="btn btn-outline" onclick="changeSlide(1)">Siguiente</button>
+          </div>
+          <select class="slide-jump" id="slideJump" onchange="jumpToSlide(this.value)"></select>
+        </div>
+
+        <div class="slide-stage" id="slideStage"></div>
+      </div>
+
+      <!-- Tab 2: Sumatoria y Votantes por categoría -->
+      <div class="tab-panel" id="tab-results">
+        <div id="resultsContainer"></div>
+      </div>
+
+      <!-- Tab 3: Registro detallado -->
+      <div class="tab-panel" id="tab-votes">
+        <div class="filter-bar">
+          <input type="text" class="config-input" id="voteSearchInput" placeholder="Buscar por usuario de Kick, categoría o nominado..." oninput="renderVotesTable()">
+        </div>
+        <div class="votes-table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Usuario de Kick</th>
+                <th>Categoría</th>
+                <th>Votó por</th>
+                <th>Fecha</th>
+              </tr>
+            </thead>
+            <tbody id="votesTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tab 4: 7TV & Seguridad -->
+      <div class="tab-panel" id="tab-settings">
+        <div class="result-card">
+          <h3 style="margin-bottom: 8px;">Emotes de 7TV cayendo en el fondo</h3>
+          <p style="font-size: 0.88rem; color: var(--muted); margin-bottom: 14px;">
+            Pega el link o ID de tu Emote Set de 7TV para que tus emotes caigan en el fondo automáticamente.
+          </p>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <input type="text" class="config-input" id="sevenTvSetInput" placeholder="Link o ID del Emote Set de 7TV...">
+            <button class="btn btn-coral" onclick="save7tv()">Importar de 7TV</button>
+          </div>
+          <p id="sevenTvStatus" style="font-size: 0.84rem; color: var(--muted); margin-top: 10px;"></p>
+          <div class="emote-preview" id="emotePreview"></div>
+        </div>
+
+        <div class="result-card">
+          <h3 style="margin-bottom: 8px;">Cambiar contraseña de esta zona privada</h3>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <input type="password" class="config-input" id="newAdminPass" placeholder="Nueva contraseña...">
+            <button class="btn btn-mint" onclick="changePassword()">Guardar contraseña</button>
+          </div>
+          <p id="passStatus" style="font-size: 0.84rem; color: var(--muted); margin-top: 10px;"></p>
+        </div>
+
+        <div class="result-card">
+          <h3 style="margin-bottom: 8px;">Respaldo automático por Mail (en cada voto)</h3>
+          <p id="mailConfigInfo" style="font-size: 0.88rem; color: var(--muted); margin-bottom: 12px;">
+            Cargando estado del correo...
+          </p>
+          <button class="btn btn-turquoise" onclick="testEmail()">Enviar mail de prueba</button>
+          <p id="mailTestStatus" style="font-size: 0.84rem; color: var(--muted); margin-top: 10px;"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const barColors = ['#ff8fb1','#8ed6ff','#ffe382','#8ce9c7','#ffb694','#c7a9ff','#ffa6b2'];
+    let cachedResults = [];
+    let cachedDetailedVotes = [];
+    let currentSlideIndex = 0;
+    // step: 0 = solo categoría | 1 = mostrar nominados | 2 = ganador épico en dorado
+    const slideStepState = {};
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      createFallingEmotes([]);
+      const res = await fetch('/api/admin/check');
+      const data = await res.json();
+      if (data.isAdmin) {
+        showDashboard();
+      }
+    });
+
+    document.getElementById('adminPassword').addEventListener('keypress', e => {
+      if (e.key === 'Enter') login();
+    });
+
+    async function login() {
+      const pw = document.getElementById('adminPassword').value;
+      const res = await fetch('/api/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: pw })
+      });
+      if (res.ok) {
+        showDashboard();
+      } else {
+        document.getElementById('loginError').textContent = 'Contraseña incorrecta';
+      }
+    }
+
+    async function logoutAdmin() {
+      await fetch('/api/admin/logout', { method: 'POST' });
+      location.reload();
+    }
+
+    function showDashboard() {
+      document.getElementById('loginScreen').style.display = 'none';
+      document.getElementById('dashboard').classList.add('active');
+      loadDashboard();
+    }
+
+    function switchTab(name, btn) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById(`tab-${name}`).classList.add('active');
+    }
+
+    async function loadDashboard() {
+      await Promise.all([loadStats(), loadResults(), loadEmotesPreview()]);
+    }
+
+    async function loadStats() {
+      const res = await fetch('/api/admin/stats');
+      if (res.status === 401) return location.reload();
+      const data = await res.json();
+
+      document.getElementById('statTotalVotes').textContent = data.totalVotes;
+      document.getElementById('statUniqueVoters').textContent = data.uniqueVoters;
+      document.getElementById('statStatus').innerHTML = data.votingOpen
+        ? '<span class="status-dot open"></span>Abierto'
+        : '<span class="status-dot closed"></span>Cerrado';
+
+      const btnVoting = document.getElementById('btnToggleVoting');
+      btnVoting.textContent = data.votingOpen ? 'Cerrar Votaciones' : 'Abrir Votaciones';
+      btnVoting.className = `btn ${data.votingOpen ? 'btn-red' : 'btn-mint'}`;
+
+      if (data.sevenTvSetId) {
+        document.getElementById('sevenTvSetInput').value = data.sevenTvSetId;
+      }
+
+      const mailInfo = document.getElementById('mailConfigInfo');
+      if (mailInfo) {
+        mailInfo.textContent = data.mailConfigured
+          ? `Activo: cada voto enviará un correo de respaldo a ${data.notifyEmail}.`
+          : 'Pendiente: configura NOTIFY_EMAIL, SMTP_USER y SMTP_PASS en .env para recibir un mail por cada voto.';
+      }
+    }
+
+    async function loadResults() {
+      const res = await fetch('/api/admin/results');
+      if (!res.ok) return;
+      const data = await res.json();
+
+      cachedResults = data.results || [];
+      cachedDetailedVotes = data.detailedVotes || [];
+
+      document.getElementById('statCategories').textContent = cachedResults.length;
+
+      const jump = document.getElementById('slideJump');
+      jump.innerHTML = cachedResults.map((c, idx) => `<option value="${idx}">${idx + 1}. ${c.name}</option>`).join('');
+
+      renderSlide(true);
+      renderDetailedResults();
+      renderVotesTable();
+    }
+
+    function changeSlide(delta) {
+      if (!cachedResults.length) return;
+      currentSlideIndex = (currentSlideIndex + delta + cachedResults.length) % cachedResults.length;
+      document.getElementById('slideJump').value = String(currentSlideIndex);
+      renderSlide(true);
+    }
+
+    function jumpToSlide(idx) {
+      currentSlideIndex = parseInt(idx, 10) || 0;
+      renderSlide(true);
+    }
+
+    function setSlideStep(catId, step) {
+      slideStepState[catId] = step;
+      renderSlide(false);
+      if (step === 2) {
+        launchGoldConfetti();
+      }
+    }
+
+    function renderSlide(animateSwap) {
+      const stage = document.getElementById('slideStage');
+      const counter = document.getElementById('slideCounter');
+      if (!cachedResults.length) {
+        stage.innerHTML = '<p>No hay categorías</p>';
+        return;
+      }
+
+      const cat = cachedResults[currentSlideIndex];
+      const step = slideStepState[cat.id] || 0;
+      counter.textContent = `${currentSlideIndex + 1} / ${cachedResults.length}`;
+
+      stage.classList.toggle('stage-winner', step === 2);
+      if (animateSwap) {
+        stage.classList.remove('slide-enter');
+        void stage.offsetWidth;
+        stage.classList.add('slide-enter');
+      }
+
+      const maxVotes = Math.max(0, ...cat.nominees.map(n => n.votes));
+      const hasWinner = step === 2 && maxVotes > 0;
+
+      let stepLabel = 'Categoría';
+      if (step === 1) stepLabel = 'Nominados';
+      if (step === 2) stepLabel = 'Ganador Oficial';
+
+      let nomineesSection = '';
+      if (step >= 1) {
+        const ordered = step === 2
+          ? [...cat.nominees].sort((a, b) => b.votes - a.votes)
+          : [...cat.nominees].sort((a, b) => a.id - b.id);
+
+        nomineesSection = `
+          <div class="slide-nominees">
+            ${ordered.map((n, idx) => {
+              const isWinner = hasWinner && n.votes === maxVotes;
+              const isDimmed = hasWinner && !isWinner;
+              const delay = step === 1 ? (idx * 0.08) : 0;
+              return `
+                <div class="slide-nominee-card ${isWinner ? 'is-winner' : ''} ${isDimmed ? 'dimmed' : ''}" style="animation-delay: ${delay}s;">
+                  <span>
+                    ${n.name}
+                    ${isWinner ? '<span class="winner-badge">GANADOR</span>' : ''}
+                  </span>
+                  ${step === 2 ? `<span class="nominee-vote-count">${n.votes} ${n.votes === 1 ? 'voto' : 'votos'}</span>` : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+
+      let actionButtons = '';
+      if (step === 0) {
+        actionButtons = `
+          <button class="btn btn-turquoise" onclick="setSlideStep(${cat.id}, 1)">Mostrar Nominados</button>
+        `;
+      } else if (step === 1) {
+        actionButtons = `
+          <button class="btn btn-gold" onclick="setSlideStep(${cat.id}, 2)">Descubrir Ganador</button>
+          <button class="btn btn-outline" onclick="setSlideStep(${cat.id}, 0)">Volver a estado normal</button>
+        `;
+      } else {
+        actionButtons = `
+          <button class="btn btn-outline" onclick="setSlideStep(${cat.id}, 0)">Volver a estado normal</button>
+          <button class="btn btn-coral" onclick="changeSlide(1)">Siguiente Categoría</button>
+        `;
+      }
+
+      stage.innerHTML = `
+        <span class="slide-step-pill">${stepLabel}</span>
+        <div class="slide-emote-wrap">
+          <img src="${cat.emote || '/emotes/emote-1.png'}" alt="${cat.name}">
+        </div>
+        <h2 class="slide-cat-title">${cat.name}</h2>
+        <p class="slide-cat-subtitle">${cat.nominees.length} Nominados — ${cat.totalVotes} ${cat.totalVotes === 1 ? 'voto registrado' : 'votos registrados'}</p>
+        ${nomineesSection}
+        <div class="slide-actions">${actionButtons}</div>
+      `;
+    }
+
+    function renderDetailedResults() {
+      document.getElementById('resultsContainer').innerHTML = cachedResults.map(cat => {
+        const maxVotes = Math.max(1, ...cat.nominees.map(n => n.votes));
+        const bars = cat.nominees.map((n, i) => {
+          const pct = cat.totalVotes > 0 ? (n.votes / maxVotes) * 100 : 0;
+          const color = barColors[i % barColors.length];
+          const votersBadges = (n.voters && n.voters.length > 0)
+            ? `<div class="voters-chips">${n.voters.map(u => `<span class="voter-chip">${u}</span>`).join('')}</div>`
+            : '';
+
+          return `
+            <div class="result-bar-wrapper">
+              <div class="result-bar-info">
+                <span class="result-bar-name">
+                  ${n.name}
+                  <button class="btn btn-red btn-sm" onclick="deleteNominee(${cat.id}, ${n.id})">x</button>
+                </span>
+                <span class="result-bar-votes">${n.votes} votos</span>
+              </div>
+              <div class="result-bar">
+                <div class="result-bar-fill" style="width: ${pct}%; background: ${color};">${pct > 12 ? n.votes : ''}</div>
+              </div>
+              ${votersBadges}
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="result-card">
+            <div class="result-header">
+              <img src="${cat.emote || '/emotes/emote-1.png'}" alt="${cat.name}" style="width:40px;height:40px;object-fit:contain;border-radius:8px;">
+              <div>
+                <div class="result-title">${cat.name}</div>
+                <div class="result-total">${cat.totalVotes} votos totales</div>
+              </div>
+            </div>
+            ${bars}
+            <div class="add-nominee-form">
+              <input type="text" placeholder="Agregar nominado..." id="newNominee_${cat.id}">
+              <button class="btn btn-mint btn-sm" onclick="addNominee(${cat.id})">+ Agregar</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderVotesTable() {
+      const q = (document.getElementById('voteSearchInput')?.value || '').toLowerCase().trim();
+      const filtered = q
+        ? cachedDetailedVotes.filter(v =>
+            v.voterName.toLowerCase().includes(q) ||
+            v.categoryName.toLowerCase().includes(q) ||
+            v.nomineeName.toLowerCase().includes(q)
+          )
+        : cachedDetailedVotes;
+
+      document.getElementById('votesTableBody').innerHTML = filtered.length
+        ? filtered.map(v => `
+            <tr>
+              <td><strong>${v.voterName}</strong></td>
+              <td>${v.categoryName}</td>
+              <td>${v.nomineeName}</td>
+              <td>${new Date(v.timestamp).toLocaleString()}</td>
+            </tr>
+          `).join('')
+        : '<tr><td colspan="4" style="text-align:center;color:var(--muted);">No hay votos registrados</td></tr>';
+    }
+
+    async function loadEmotesPreview() {
+      const res = await fetch('/api/categories');
+      const data = await res.json();
+      const emotes = data.sevenTvEmotes || [];
+      document.getElementById('emotePreview').innerHTML = emotes.map(e => `<img src="${e.url}" title="${e.name}" alt="${e.name}">`).join('');
+      createFallingEmotes(emotes);
+    }
+
+    function createFallingEmotes(sevenTvList) {
+      const container = document.getElementById('floatingEmotes');
+      container.innerHTML = '';
+
+      const defaults = [
+        { name: 'Emote 1', url: '/emotes/emote-1.png' },
+        { name: 'Bg 1', url: '/emotes/bg-1.png' },
+        { name: 'Bg 2', url: '/emotes/bg-2.png' },
+        { name: 'Bg 3', url: '/emotes/bg-3.png' },
+        { name: 'Bg 4', url: '/emotes/bg-4.png' },
+        { name: 'Bg 5', url: '/emotes/bg-5.png' },
+        { name: 'Bg 6', url: '/emotes/bg-6.png' }
+      ];
+
+      const emotes = (sevenTvList && sevenTvList.length > 1) ? sevenTvList : defaults;
+      const count = 26;
+
+      for (let i = 0; i < count; i++) {
+        const item = document.createElement('div');
+        item.className = 'falling-emote';
+        const emote = emotes[i % emotes.length];
+        const img = document.createElement('img');
+        img.src = emote.url;
+        img.alt = emote.name || 'Emote';
+        const size = 34 + Math.random() * 24;
+        img.style.width = size + 'px';
+        img.style.height = size + 'px';
+        item.appendChild(img);
+        item.style.left = Math.random() * 96 + '%';
+        item.style.animationDuration = (11 + Math.random() * 14) + 's';
+        item.style.animationDelay = (-Math.random() * 20) + 's';
+        container.appendChild(item);
+      }
+    }
+
+    function launchGoldConfetti() {
+      const canvas = document.getElementById('confettiCanvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const colors = ['#fde047', '#facc15', '#f59e0b', '#fbbf24', '#ffffff', '#ff5e62', '#00c2cb'];
+      const particles = [];
+
+      for (let i = 0; i < 180; i++) {
+        particles.push({
+          x: canvas.width / 2 + (Math.random() - 0.5) * 320,
+          y: canvas.height / 2,
+          vx: (Math.random() - 0.5) * 24,
+          vy: (Math.random() - 1) * 22 - 4,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          size: Math.random() * 9 + 5,
+          rotation: Math.random() * 360,
+          rotationSpeed: (Math.random() - 0.5) * 12,
+          gravity: 0.28,
+          opacity: 1
+        });
+      }
+
+      let frame = 0;
+      const maxFrames = 190;
+
+      function animate() {
+        if (frame > maxFrames) {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          return;
+        }
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        particles.forEach(p => {
+          p.x += p.vx;
+          p.vy += p.gravity;
+          p.y += p.vy;
+          p.rotation += p.rotationSpeed;
+          p.vx *= 0.99;
+          p.opacity = Math.max(0, 1 - frame / maxFrames);
+
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rotation * Math.PI / 180);
+          ctx.globalAlpha = p.opacity;
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+          ctx.restore();
+        });
+
+        frame++;
+        requestAnimationFrame(animate);
+      }
+
+      animate();
+    }
+
+    async function toggleVoting() {
+      await fetch('/api/admin/toggle-voting', { method: 'POST' });
+      loadDashboard();
+    }
+
+    async function resetVotes() {
+      if (!confirm('¿Segura que quieres borrar TODOS los votos?')) return;
+      await fetch('/api/admin/reset-votes', { method: 'POST' });
+      loadDashboard();
+    }
+
+    async function addNominee(categoryId) {
+      const input = document.getElementById(`newNominee_${categoryId}`);
+      const name = input.value.trim();
+      if (!name) return;
+      await fetch('/api/admin/nominees', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ categoryId, name })
+      });
+      input.value = '';
+      loadDashboard();
+    }
+
+    async function deleteNominee(categoryId, nomineeId) {
+      if (!confirm('¿Eliminar este nominado?')) return;
+      await fetch(`/api/admin/nominees/${categoryId}/${nomineeId}`, { method: 'DELETE' });
+      loadDashboard();
+    }
+
+    async function save7tv() {
+      const setInput = document.getElementById('sevenTvSetInput').value.trim();
+      const status = document.getElementById('sevenTvStatus');
+      status.textContent = 'Importando emotes de 7TV...';
+      const res = await fetch('/api/admin/7tv', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ setInput })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        status.textContent = `Listo: se importaron ${data.count} emotes de 7TV.`;
+        loadEmotesPreview();
+      } else {
+        status.textContent = data.error;
+      }
+    }
+
+    async function changePassword() {
+      const newPassword = document.getElementById('newAdminPass').value;
+      const status = document.getElementById('passStatus');
+      const res = await fetch('/api/admin/change-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ newPassword })
+      });
+      const data = await res.json();
+      status.textContent = res.ok ? 'Contraseña actualizada' : data.error;
+      if (res.ok) document.getElementById('newAdminPass').value = '';
+    }
+
+    async function testEmail() {
+      const status = document.getElementById('mailTestStatus');
+      status.textContent = 'Enviando mail de prueba...';
+      const res = await fetch('/api/admin/test-email', { method: 'POST' });
+      const data = await res.json();
+      status.textContent = res.ok ? data.message : (data.error || 'Error enviando mail');
+    }
+  </script>
+</body>
+</html>

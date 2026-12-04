@@ -1,0 +1,948 @@
+{
+  "config": {
+    "votingOpen": true,
+    "adminPassword": "lurker2026",
+    "sevenTvSetId": "",
+    "sevenTvEmotes": [
+      {
+        "name": "Fondo",
+        "url": "/emotes/emote-1.png"
+      }
+    ]
+  },
+  "categories": [
+    {
+      "id": 1,
+      "name": "Streamer del Año",
+      "emote": "/emotes/emote-2.png",
+      "type": "streamer",
+      "description": "El o la mejor streamer de la comunidad",
+      "nominees": [
+        {
+          "id": 101,
+          "name": "adrianmts",
+          "socials": {
+            "kick": "https://kick.com/adrianmts",
+            "instagram": "https://www.instagram.com/adrian03k/"
+          }
+        },
+        {
+          "id": 102,
+          "name": "funes7",
+          "socials": {
+            "instagram": "https://www.instagram.com/thiagofunes__/"
+          }
+        },
+        {
+          "id": 103,
+          "name": "matumorel",
+          "socials": {
+            "instagram": "https://www.instagram.com/matumorellzzz/"
+          }
+        },
+        {
+          "id": 104,
+          "name": "zmaty",
+          "socials": {
+            "kick": "https://kick.com/zmattyy",
+            "instagram": "https://www.instagram.com/zmatyyy/"
+          }
+        },
+        {
+          "id": 105,
+          "name": "matecap",
+          "socials": {
+            "kick": "https://kick.com/matecapp",
+            "instagram": "https://www.instagram.com/mate_capp/"
+          }
+        },
+        {
+          "id": 106,
+          "name": "julianpz7",
+          "socials": {
+            "kick": "https://kick.com/julianpz7",
+            "instagram": "https://www.instagram.com/jjulian.opazo/"
+          }
+        },
+        {
+          "id": 107,
+          "name": "nicolinopai",
+          "socials": {
+            "kick": "https://kick.com/nicolinopai",
+            "instagram": "https://www.instagram.com/nicolinopai/"
+          }
+        },
+        {
+          "id": 108,
+          "name": "baulo",
+          "socials": {
+            "kick": "https://kick.com/baulo",
+            "instagram": "https://www.instagram.com/bautiagnone/"
+          }
+        },
+        {
+          "id": 109,
+          "name": "rageylo",
+          "socials": {
+            "kick": "https://kick.com/rageylo",
+            "instagram": "https://www.instagram.com/rageylo/"
+          }
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Streamer Revelación",
+      "emote": "/emotes/emote-3.png",
+      "type": "streamer",
+      "description": "Streamer nuevo que la rompió este año",
+      "nominees": [
+        {
+          "id": 201,
+          "name": "dosejam",
+          "socials": {
+            "kick": "https://kick.com/dosejam",
+            "twitter": "https://x.com/facunlool"
+          }
+        },
+        {
+          "id": 202,
+          "name": "xrain",
+          "socials": {
+            "kick": "https://kick.com/xrainfr",
+            "instagram": "https://www.instagram.com/xraaiinfr"
+          }
+        },
+        {
+          "id": 203,
+          "name": "nacho crispetas",
+          "socials": {
+            "kick": "https://kick.com/nachocrispetas",
+            "instagram": "https://www.instagram.com/cesar_msi/"
+          }
+        },
+        {
+          "id": 204,
+          "name": "tintinmc",
+          "socials": {
+            "kick": "https://kick.com/tintinmc"
+          }
+        },
+        {
+          "id": 205,
+          "name": "matedbi",
+          "socials": {
+            "kick": "https://kick.com/matedbi2"
+          }
+        },
+        {
+          "id": 206,
+          "name": "gonzachipu",
+          "socials": {
+            "kick": "https://kick.com/gonzachipu"
+          }
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "name": "Mejor Clip",
+      "emote": "/emotes/emote-5.png",
+      "type": "streamer",
+      "description": "El clip más épico del año",
+      "nominees": [
+        {
+          "id": 401,
+          "name": "B Grande",
+          "videoUrl": "/clips/clip_1.mp4"
+        },
+        {
+          "id": 402,
+          "name": "La Domada",
+          "videoUrl": "/clips/clip_domada.mp4"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "name": "Mejor Rage",
+      "emote": "/emotes/emote-6.png",
+      "type": "streamer",
+      "description": "El momento de furia más memorable",
+      "nominees": [
+        {
+          "id": 501,
+          "name": "Rage de thiagox",
+          "videoUrl": "/clips/rage_thiagox.mp4"
+        },
+        {
+          "id": 502,
+          "name": "Rage de adrian",
+          "videoUrl": "/clips/rage_adrian.mp4"
+        },
+        {
+          "id": 503,
+          "name": "Rage 3",
+          "videoUrl": "/clips/rage_3.mp4"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "name": "Streamer más Gracioso",
+      "emote": "/emotes/emote-7.png",
+      "type": "streamer",
+      "description": "El o la que más te hizo reír",
+      "nominees": [
+        {
+          "id": 601,
+          "name": "adrian",
+          "socials": {
+            "kick": "https://kick.com/adrianmts",
+            "instagram": "https://www.instagram.com/adrian03k/"
+          }
+        },
+        {
+          "id": 602,
+          "name": "saulgoatmaan",
+          "socials": {
+            "kick": "https://kick.com/saulgoatmaan"
+          }
+        },
+        {
+          "id": 603,
+          "name": "gonzachipu",
+          "socials": {
+            "kick": "https://kick.com/gonzachipu"
+          }
+        },
+        {
+          "id": 604,
+          "name": "julianpz7",
+          "socials": {
+            "kick": "https://kick.com/julianpz7",
+            "instagram": "https://www.instagram.com/jjulian.opazo/"
+          }
+        },
+        {
+          "id": 605,
+          "name": "santint",
+          "socials": {
+            "kick": "https://kick.com/santiint"
+          }
+        },
+        {
+          "id": 606,
+          "name": "tadeoxx",
+          "socials": {
+            "kick": "https://kick.com/tadeoxx"
+          }
+        },
+        {
+          "id": 607,
+          "name": "matumorell",
+          "socials": {
+            "instagram": "https://www.instagram.com/matumorellzzz/"
+          }
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "name": "Streamer más Dedicado",
+      "emote": "/emotes/emote-8.png",
+      "type": "streamer",
+      "description": "El o la que nunca falta",
+      "nominees": [
+        {
+          "id": 701,
+          "name": "adrian",
+          "socials": {
+            "kick": "https://kick.com/adrianmts",
+            "instagram": "https://www.instagram.com/adrian03k/"
+          }
+        },
+        {
+          "id": 702,
+          "name": "funes",
+          "socials": {
+            "instagram": "https://www.instagram.com/thiagofunes__/"
+          }
+        },
+        {
+          "id": 703,
+          "name": "zmaty",
+          "socials": {
+            "kick": "https://kick.com/zmattyy",
+            "instagram": "https://www.instagram.com/zmatyyy/"
+          }
+        },
+        {
+          "id": 704,
+          "name": "nicolinopai",
+          "socials": {
+            "kick": "https://kick.com/nicolinopai",
+            "instagram": "https://www.instagram.com/nicolinopai/"
+          }
+        },
+        {
+          "id": 705,
+          "name": "julianpz7",
+          "socials": {
+            "kick": "https://kick.com/julianpz7",
+            "instagram": "https://www.instagram.com/jjulian.opazo/"
+          }
+        },
+        {
+          "id": 706,
+          "name": "chabon"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "name": "Mejor Streamer Nicho",
+      "emote": "/emotes/emote-13.png",
+      "type": "streamer",
+      "description": "El mejor contenido de nicho de la comunidad",
+      "nominees": [
+        {
+          "id": 801,
+          "name": "tintinmc",
+          "socials": {
+            "kick": "https://kick.com/tintinmc"
+          }
+        },
+        {
+          "id": 802,
+          "name": "1mape",
+          "socials": {
+            "kick": "https://kick.com/1mape"
+          }
+        },
+        {
+          "id": 803,
+          "name": "dosejam",
+          "socials": {
+            "kick": "https://kick.com/dosejam",
+            "twitter": "https://x.com/facunlool"
+          }
+        },
+        {
+          "id": 804,
+          "name": "yogurtdelechetti",
+          "socials": {
+            "twitter": "https://x.com/not_yogur"
+          }
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "name": "Mejor Evento",
+      "emote": "/emotes/emote-12.png",
+      "type": "streamer",
+      "description": "El evento más grande o divertido",
+      "nominees": [
+        {
+          "id": 1001,
+          "name": "EL HELLETREO MTS"
+        },
+        {
+          "id": 1002,
+          "name": "TORNEO DE COUNTER POR 50$"
+        },
+        {
+          "id": 1003,
+          "name": "GTA 6 EXCLUSIVO"
+        },
+        {
+          "id": 1004,
+          "name": "STREAM PEAK CON EL ADMIN"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "name": "Mejor Juego del Año",
+      "emote": "/emotes/emote-5.png",
+      "type": "streamer",
+      "description": "El juego que marcó los streams este año",
+      "nominees": [
+        {
+          "id": 1101,
+          "name": "Peak"
+        },
+        {
+          "id": 1102,
+          "name": "Counter"
+        },
+        {
+          "id": 1103,
+          "name": "Roblox"
+        },
+        {
+          "id": 1104,
+          "name": "Minecraft"
+        },
+        {
+          "id": 1105,
+          "name": "Tomodachi Life"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "name": "Chatter del Año",
+      "emote": "/emotes/emote-9.png",
+      "type": "chat",
+      "description": "El o la mejor del chat",
+      "nominees": [
+        {
+          "id": 1201,
+          "name": "yogurtdelechetti"
+        },
+        {
+          "id": 1202,
+          "name": "dosejam",
+          "socials": {
+            "kick": "https://kick.com/dosejam",
+            "twitter": "https://x.com/facunlool"
+          }
+        },
+        {
+          "id": 1203,
+          "name": "poyitasucia"
+        },
+        {
+          "id": 1204,
+          "name": "giulki"
+        },
+        {
+          "id": 1205,
+          "name": "nachocrispetas",
+          "socials": {
+            "kick": "https://kick.com/nachocrispetas",
+            "instagram": "https://www.instagram.com/cesar_msi/"
+          }
+        },
+        {
+          "id": 1206,
+          "name": "steffanyu"
+        },
+        {
+          "id": 1207,
+          "name": "saulgoatmaan",
+          "socials": {
+            "kick": "https://kick.com/saulgoatmaan"
+          }
+        },
+        {
+          "id": 1208,
+          "name": "23mamon"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "name": "Chatter Revelación",
+      "emote": "/emotes/emote-13.png",
+      "type": "chat",
+      "description": "Nuevo chatter que se ganó al chat",
+      "nominees": [
+        {
+          "id": 1301,
+          "name": "slayter"
+        },
+        {
+          "id": 1302,
+          "name": "surinam7"
+        },
+        {
+          "id": 1303,
+          "name": "vickyyconi"
+        },
+        {
+          "id": 1304,
+          "name": "mataguiso"
+        },
+        {
+          "id": 1305,
+          "name": "esckia"
+        },
+        {
+          "id": 1306,
+          "name": "poyitasucia"
+        },
+        {
+          "id": 1307,
+          "name": "yogurdelechetii"
+        },
+        {
+          "id": 1308,
+          "name": "luengo02"
+        },
+        {
+          "id": 1309,
+          "name": "23mamon"
+        },
+        {
+          "id": 1310,
+          "name": "kiarazzz"
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "name": "Lurker del Año",
+      "emote": "/emotes/emote-10.png",
+      "type": "chat",
+      "description": "Siempre está, nunca habla... o casi",
+      "nominees": [
+        {
+          "id": 1401,
+          "name": "echt"
+        },
+        {
+          "id": 1402,
+          "name": "vilcheztatu"
+        },
+        {
+          "id": 1403,
+          "name": "lucasaffliction"
+        },
+        {
+          "id": 1404,
+          "name": "thiagox"
+        },
+        {
+          "id": 1405,
+          "name": "saulgoatmaan",
+          "socials": {
+            "kick": "https://kick.com/saulgoatmaan"
+          }
+        },
+        {
+          "id": 1406,
+          "name": "candeber"
+        },
+        {
+          "id": 1407,
+          "name": "tiqui"
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "name": "Mejor Mod",
+      "emote": "/emotes/emote-11.png",
+      "type": "chat",
+      "description": "El mod más querido de la comunidad",
+      "nominees": [
+        {
+          "id": 1501,
+          "name": "MIIKKKA"
+        },
+        {
+          "id": 1502,
+          "name": "BotRix"
+        },
+        {
+          "id": 1503,
+          "name": "esckia"
+        },
+        {
+          "id": 1504,
+          "name": "poyitasucia"
+        },
+        {
+          "id": 1505,
+          "name": "xCrowCr"
+        },
+        {
+          "id": 1506,
+          "name": "luusick"
+        },
+        {
+          "id": 1507,
+          "name": "gonzachipu",
+          "socials": {
+            "kick": "https://kick.com/gonzachipu"
+          }
+        },
+        {
+          "id": 1508,
+          "name": "giulki"
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "name": "Mejor VIP",
+      "emote": "/emotes/emote-1.png",
+      "type": "chat",
+      "description": "El VIP más destacado de la comunidad",
+      "nominees": [
+        {
+          "id": 2201,
+          "name": "Tadeoxx",
+          "socials": {
+            "kick": "https://kick.com/tadeoxx"
+          }
+        },
+        {
+          "id": 2202,
+          "name": "bumpy_y"
+        },
+        {
+          "id": 2203,
+          "name": "SaulGoatmaan",
+          "socials": {
+            "kick": "https://kick.com/saulgoatmaan"
+          }
+        },
+        {
+          "id": 2204,
+          "name": "Slayyyter1"
+        },
+        {
+          "id": 2205,
+          "name": "adrianmts",
+          "socials": {
+            "kick": "https://kick.com/adrianmts",
+            "instagram": "https://www.instagram.com/adrian03k/"
+          }
+        },
+        {
+          "id": 2206,
+          "name": "yogurdelechetti"
+        },
+        {
+          "id": 2207,
+          "name": "Agu_sanhueza"
+        },
+        {
+          "id": 2208,
+          "name": "jmica"
+        },
+        {
+          "id": 2209,
+          "name": "miaouo"
+        },
+        {
+          "id": 2210,
+          "name": "KybaD4C"
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "name": "Chatter más Gracioso",
+      "emote": "/emotes/emote-12.png",
+      "type": "chat",
+      "description": "El comediante del chat",
+      "nominees": [
+        {
+          "id": 1601,
+          "name": "nachocrispetas",
+          "socials": {
+            "kick": "https://kick.com/nachocrispetas",
+            "instagram": "https://www.instagram.com/cesar_msi/"
+          }
+        },
+        {
+          "id": 1602,
+          "name": "poyitasucia"
+        },
+        {
+          "id": 1603,
+          "name": "jhoansane"
+        },
+        {
+          "id": 1604,
+          "name": "santint",
+          "socials": {
+            "kick": "https://kick.com/santiint"
+          }
+        },
+        {
+          "id": 1605,
+          "name": "tadeo",
+          "socials": {
+            "kick": "https://kick.com/tadeoxx"
+          }
+        },
+        {
+          "id": 1606,
+          "name": "saulgoatmaan",
+          "socials": {
+            "kick": "https://kick.com/saulgoatmaan"
+          }
+        },
+        {
+          "id": 1607,
+          "name": "adrianmts",
+          "socials": {
+            "kick": "https://kick.com/adrianmts",
+            "instagram": "https://www.instagram.com/adrian03k/"
+          }
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "name": "Mejor Meme",
+      "emote": "/emotes/emote-13.png",
+      "type": "chat",
+      "description": "El meme o broma interna de la comunidad",
+      "nominees": [
+        {
+          "id": 1701,
+          "name": "la cara de luengo"
+        },
+        {
+          "id": 1702,
+          "name": "luengo"
+        },
+        {
+          "id": 1703,
+          "name": "bartoL"
+        },
+        {
+          "id": 1704,
+          "name": "tenes una polilla en la cabeza"
+        },
+        {
+          "id": 1705,
+          "name": "el demonio claudio"
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "name": "Mejor Pareja",
+      "emote": "/emotes/emote-14.png",
+      "type": "chat",
+      "description": "La pareja favorita de la comunidad",
+      "nominees": [
+        {
+          "id": 1801,
+          "name": "santint y lusi"
+        },
+        {
+          "id": 1802,
+          "name": "alarisky y licha"
+        },
+        {
+          "id": 1803,
+          "name": "bian y thagoi"
+        },
+        {
+          "id": 1804,
+          "name": "poyita y yogurt"
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "name": "Mejor Ship",
+      "emote": "/emotes/emote-4.png",
+      "type": "chat",
+      "description": "El ship que todos queremos ver real",
+      "nominees": [
+        {
+          "id": 1901,
+          "name": "jhoansane y candeber"
+        },
+        {
+          "id": 1902,
+          "name": "mia y adrian"
+        },
+        {
+          "id": 1903,
+          "name": "saul y giulki"
+        },
+        {
+          "id": 1904,
+          "name": "adrian y nacho"
+        },
+        {
+          "id": 1905,
+          "name": "nacho y sofia"
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "name": "Mejor Cantante de la Comunidad",
+      "emote": "/emotes/emote-7.png",
+      "type": "chat",
+      "description": "La mejor voz de la comunidad",
+      "nominees": [
+        {
+          "id": 2001,
+          "name": "pequeño under",
+          "socials": {
+            "kick": "https://kick.com/funess7"
+          }
+        },
+        {
+          "id": 2002,
+          "name": "jhoansane",
+          "socials": {
+            "soundcloud": "https://soundcloud.com/jhoansane"
+          }
+        },
+        {
+          "id": 2003,
+          "name": "los ñemones",
+          "socials": {
+            "instagram": "https://www.instagram.com/losnemones/"
+          }
+        },
+        {
+          "id": 2004,
+          "name": "ADP",
+          "socials": {
+            "soundcloud": "https://soundcloud.com/andoprensando"
+          }
+        },
+        {
+          "id": 2005,
+          "name": "agu",
+          "socials": {
+            "soundcloud": "https://soundcloud.com/agu_sanhueza"
+          }
+        },
+        {
+          "id": 2006,
+          "name": "sillazul",
+          "socials": {
+            "soundcloud": "https://soundcloud.com/sillazul"
+          }
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "name": "Mejor Twittero de la Comunidad",
+      "emote": "/emotes/emote-9.png",
+      "type": "chat",
+      "description": "Los mejores tuits e hilos de la comunidad",
+      "nominees": [
+        {
+          "id": 2101,
+          "name": "esckia",
+          "socials": {
+            "twitter": "https://x.com/esckia"
+          }
+        },
+        {
+          "id": 2102,
+          "name": "dabegodboi",
+          "socials": {
+            "twitter": "https://x.com/Dabedelsur"
+          }
+        },
+        {
+          "id": 2103,
+          "name": "yogurtdelechetti",
+          "socials": {
+            "twitter": "https://x.com/not_yogur"
+          }
+        },
+        {
+          "id": 2104,
+          "name": "facugod",
+          "socials": {
+            "twitter": "https://x.com/facugod0"
+          }
+        },
+        {
+          "id": 2105,
+          "name": "sillazul",
+          "socials": {
+            "twitter": "https://x.com/ssillazul"
+          }
+        },
+        {
+          "id": 2106,
+          "name": "adrianmts",
+          "socials": {
+            "kick": "https://kick.com/adrianmts",
+            "instagram": "https://www.instagram.com/adrian03k/",
+            "twitter": "https://x.com/adrianmts"
+          }
+        },
+        {
+          "id": 2107,
+          "name": "elgordomati",
+          "socials": {
+            "twitter": "https://x.com/ElGordoMati05"
+          }
+        },
+        {
+          "id": 2108,
+          "name": "intoxicadou",
+          "socials": {
+            "twitter": "https://x.com/intoxicadou"
+          }
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "name": "Mejor Susto",
+      "emote": "/emotes/emote-6.png",
+      "type": "streamer",
+      "description": "El susto más épico del año",
+      "nominees": [
+        {
+          "id": 2301,
+          "name": "Susto de Adrian",
+          "videoUrl": "/clips/susto_adrian.mp4"
+        },
+        {
+          "id": 2302,
+          "name": "Susto de Nacho Crispetas",
+          "videoUrl": "/clips/susto_2.mp4"
+        },
+        {
+          "id": 2303,
+          "name": "Susto Santi",
+          "videoUrl": "/clips/susto_santi.mp4"
+        }
+      ]
+    },
+    {
+      "id": 24,
+      "name": "Mejor Momento Out of Context",
+      "emote": "/emotes/emote-7.png",
+      "type": "streamer",
+      "description": "El momento más random e inesperado del año",
+      "nominees": [
+        {
+          "id": 2401,
+          "name": "Out of Context - Adrian",
+          "videoUrl": "/clips/ooc_adrian.mp4"
+        },
+        {
+          "id": 2402,
+          "name": "Out of Context - Jhoan",
+          "videoUrl": "/clips/ooc_jhoan.mp4"
+        },
+        {
+          "id": 2403,
+          "name": "Out of Context - Nacho Crispetas",
+          "videoUrl": "/clips/ooc_nacho.mp4"
+        },
+        {
+          "id": 2404,
+          "name": "Out of Context - Hellen",
+          "videoUrl": "/clips/ooc_hellen.mp4"
+        }
+      ]
+    }
+  ],
+  "votes": []
+}
