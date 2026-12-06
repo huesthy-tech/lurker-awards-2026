@@ -97,6 +97,27 @@ if (pool) {
 
 app.use(session(sessionConfig));
 
+let dbInitPromise = null;
+function ensureDbInitialized() {
+  if (!dbInitPromise) {
+    dbInitPromise = initDatabase().catch(err => {
+      dbInitPromise = null;
+      throw err;
+    });
+  }
+  return dbInitPromise;
+}
+
+app.use(['/api', '/auth'], async (req, res, next) => {
+  try {
+    await ensureDbInitialized();
+    next();
+  } catch (err) {
+    console.error('Error inicializando base de datos:', err);
+    res.status(500).json({ error: 'Error conectando con la base de datos' });
+  }
+});
+
 // ═══════════════════════════════════════════════════════
 // 📦 BASE DE DATOS (archivo JSON)
 // ═══════════════════════════════════════════════════════
@@ -599,6 +620,7 @@ function escapeHtml(str) {
 }
 
 function appendVoteBackupLog(entry) {
+  if (process.env.VERCEL) return;
   try {
     fs.appendFileSync(VOTES_LOG_FILE, JSON.stringify(entry) + '\n', 'utf-8');
   } catch (err) {
@@ -1199,26 +1221,30 @@ app.get('/api/admin/stats', adminAuth, async (req, res) => {
 });
 
 // ═══════════════════════════════════════════════════════
-// 🚀 INICIAR SERVIDOR
+// 🚀 INICIAR SERVIDOR (LOCAL / RENDER) + EXPORT VERCEL
 // ═══════════════════════════════════════════════════════
 
-initDatabase()
-  .then(() => {
-    app.listen(PORT, () => {
-      console.log('');
-      console.log('  =================================================');
-      console.log('           LURKER AWARDS - Servidor activo');
-      console.log(`   Pagina:   http://localhost:${PORT}`);
-      console.log(`   Privado:  http://localhost:${PORT}/admin.html`);
-      console.log('   Pass:     lurker2026');
-      console.log(`   Base de Datos: ${pool ? 'PostgreSQL (persistente)' : 'JSON local (data.json)'}`);
-      console.log(isKickConfigured() ? '   Kick OAuth: CONFIGURADO' : '   Kick OAuth: NO CONFIGURADO');
-      console.log(isMailConfigured() ? `   Mail Backup: CONFIGURADO (${getMailConfig().to})` : '   Mail Backup: PENDIENTE (.env)');
-      console.log('  =================================================');
-      console.log('');
+if (require.main === module) {
+  ensureDbInitialized()
+    .then(() => {
+      app.listen(PORT, () => {
+        console.log('');
+        console.log('  =================================================');
+        console.log('           LURKER AWARDS - Servidor activo');
+        console.log(`   Pagina:   http://localhost:${PORT}`);
+        console.log(`   Privado:  http://localhost:${PORT}/admin.html`);
+        console.log('   Pass:     lurker2026');
+        console.log(`   Base de Datos: ${pool ? 'PostgreSQL (persistente)' : 'JSON local (data.json)'}`);
+        console.log(isKickConfigured() ? '   Kick OAuth: CONFIGURADO' : '   Kick OAuth: NO CONFIGURADO');
+        console.log(isMailConfigured() ? `   Mail Backup: CONFIGURADO (${getMailConfig().to})` : '   Mail Backup: PENDIENTE (.env)');
+        console.log('  =================================================');
+        console.log('');
+      });
+    })
+    .catch(err => {
+      console.error('Error inicializando la base de datos:', err);
+      process.exit(1);
     });
-  })
-  .catch(err => {
-    console.error('Error inicializando la base de datos:', err);
-    process.exit(1);
-  });
+}
+
+module.exports = app;
