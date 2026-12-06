@@ -1,0 +1,8 @@
+node_modules
+.git
+.env
+.env.local
+*.log
+fix-*.js
+unused-clips
+backup-*.json

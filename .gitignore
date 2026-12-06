@@ -4,3 +4,7 @@ node_modules/
 fix-*.js
 unused-clips/
 backup-*.json
+.vercel/
+
+.vercel
+.env*
